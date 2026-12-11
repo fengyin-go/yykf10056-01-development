@@ -11,7 +11,7 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/data/modules.ts              18个业务模块配置
+│   ├── src/data/modules.ts              业务模块配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
@@ -57,6 +57,7 @@ npm run dev
 | 耕耘记录 | `tillage` | 耕耘记录 | 作业日期、耕地深度、旋耕次数 |
 | 播种记录 | `seed` | 播种记录 | 播种日期、种子品种、播种量斤 |
 | 灌溉安排 | `irrigate` | 灌溉安排 | 灌溉日期、灌溉方式、水量方 |
+| 轮灌排班 | `irrigation-schedule` | 轮灌班次 / 取水联 / 开闸记录 | 渠口可用水量、排班、取水联、实放量 |
 | 施肥记录 | `fertilize` | 施肥记录 | 施肥日期、肥料种类、用量公斤 |
 | 植保记录 | `pesticide` | 植保记录 | 施药日期、药剂名称、用量毫升 |
 | 收获安排 | `harvest` | 收获安排 | 收获日期、预计产量、收割方式 |
@@ -70,6 +71,24 @@ npm run dev
 | 季末计划 | `seasonplan` | 季末计划 | 季度名称、耕种方案、植保方案 |
 | 产量记录 | `cropyield` | 产量记录 | 田块编号、实收产量、亩产公斤 |
 | 测土配方 | `soil` | 测土配方 | 采样日期、氮含量、磷含量 |
+
+## 轮灌排班
+
+`/irrigation-schedule` 是能直接办理的轮灌视图，数据表在 `irrigationcanal`、
+`irrigationround`、`irrigationrequest`、`irrigationschedule`、`irrigationslip`、
+`irrigationgate` 六个模块，领域逻辑在 `backend/app/services/irrigation.py`，
+专用接口在 `backend/app/routers/irrigation.py`：
+
+- `GET /api/irrigation/board`：按灌区 + 渠口展示当班可用水量、已排田块、仍可受理申请。
+- `POST /api/irrigationrequest`：登记用水申请；灌区编号和渠口编号成对校验。
+- `POST /api/irrigation/canals/{id}/capacity`：渠口临时降容，只影响本灌区本渠口。
+- `POST /api/irrigation/rounds/{id}/approve`：主管选择 `保留原安排` 或 `转给待受理申请`。
+- `POST /api/irrigation/slips/{code}/open`：管水员凭轮灌取水联在田块登记实际开闸，
+  实放量写回原排班和申请；同一张联重复提交返回原开闸记录，不重复放水。
+- `POST /api/irrigation/requests/{id}/open`：凭申请办理，本班已不能取水时明确拒绝。
+
+示例数据：灌区-A 的东渠-01 早班原 18 方，甲田 12 方已出联，乙田 10 方待排班；
+灌区-B 也有一个“东渠-01”，余量独立核算，不能串用。
 
 ## 约定
 
